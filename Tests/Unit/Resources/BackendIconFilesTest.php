@@ -28,16 +28,16 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 #[CoversNothing]
 final class BackendIconFilesTest extends UnitTestCase
 {
-    private const BRAND_TEAL = '#2F99A4';
+    private const BRAND_BLUE = '#2563EB';
 
-    private const BRAND_ORANGE = '#FF4D00';
+    private const TILE_ACCENT = '#000000';
 
     /**
-     * The accent fill of the flat v14 module icons across the Netresearch
-     * extensions: a custom property a theme can override, with the brand teal
+     * The accent fill of the flat v14 module icons across the Lufox
+     * extensions: a custom property a theme can override, with the Lufox blue
      * as fallback.
      */
-    private const ICON_ACCENT = 'var(--nr-icon-accent, #2F99A4)';
+    private const ICON_ACCENT = 'var(--lx-icon-accent, #2563EB)';
 
     /**
      * The translate pictogram on the 64 grid: the source character, then the
@@ -188,11 +188,11 @@ final class BackendIconFilesTest extends UnitTestCase
 
     /**
      * Extension.svg is the extension tile shown in the Extension Manager and
-     * on TER, in the form the Netresearch TYPO3 v14 extensions share: a
-     * rounded #2F99A4 tile, the feature glyph in white, one #FF4D00 accent
+     * on TER, in the form the Lufox TYPO3 v14 extensions share: a
+     * rounded #2563EB tile, the feature glyph in white, one #000000 accent
      * dot. On 2026-11-05 the user asked for this form, replacing the [n] logo
      * chosen on 2026-09-29; that decision was among variants of the logo, the
-     * feature tile was not one of them. White on #2F99A4 is 3.38:1. The
+     * feature tile was not one of them. White on #2563EB is 5.17:1. The
      * Extension Manager shows the file as <img>, so it uses fixed colours.
      */
     #[Test]
@@ -207,10 +207,10 @@ final class BackendIconFilesTest extends UnitTestCase
             [
                 ['svg', 0, ['viewBox' => self::geometry(self::ICON_VIEWBOX)], ''],
                 ['title', 1, [], 'TextDB - Lufox Digital GmbH'],
-                ['path', 1, ['d' => self::geometry(self::TILE_PATH), 'fill' => self::BRAND_TEAL], ''],
+                ['path', 1, ['d' => self::geometry(self::TILE_PATH), 'fill' => self::BRAND_BLUE], ''],
                 ['path', 1, ['d' => self::geometry(self::TRANSLATE_SOURCE_PATH), 'fill' => '#FFFFFF'], ''],
                 ['path', 1, ['d' => self::geometry(self::TRANSLATE_TARGET_PATH), 'fill' => '#FFFFFF', 'fill-rule' => 'evenodd'], ''],
-                ['circle', 1, ['cx' => '51', 'cy' => '13', 'fill' => self::BRAND_ORANGE, 'r' => '5'], ''],
+                ['circle', 1, ['cx' => '51', 'cy' => '13', 'fill' => self::TILE_ACCENT, 'r' => '5'], ''],
             ],
             $this->normalisedTree($svg),
         );

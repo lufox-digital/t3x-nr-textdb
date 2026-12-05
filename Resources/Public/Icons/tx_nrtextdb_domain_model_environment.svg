@@ -4,7 +4,7 @@
         <g opacity=".4">
             <path fill="currentColor" fill-rule="evenodd" d="M14 36h36a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4ZM14 40v8h36v-8Z"/>
         </g>
-        <path fill="var(--nr-icon-accent, #2F99A4)" d="M43 17.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5Z"/>
+        <path fill="var(--lx-icon-accent, #2563EB)" d="M43 17.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5Z"/>
     </symbol>
     <use href="#tx_nrtextdb_domain_model_environment"/>
 </svg>

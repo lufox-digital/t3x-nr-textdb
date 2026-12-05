@@ -323,10 +323,11 @@ Icons are registered in `Configuration/Icons.php`:
        // nr-textdb-record-environment, -translation and -type follow the same pattern
    ];
 
-The glyphs use ``currentColor``, so they follow the backend colour scheme.
-The group icon is rendered inline in the module menu. The record icons are
-sprite icons, referenced from the TCA through ``ctrl.typeicon_classes``, so
-TYPO3 renders them as ``<svg><use>`` instead of ``<img>``.
+The group icon shows the white Lufox head on the blue Lufox tile and is
+rendered inline in the module menu. The record icon glyphs use
+``currentColor``, so they follow the backend colour scheme. The record icons
+are sprite icons, referenced from the TCA through ``ctrl.typeicon_classes``,
+so TYPO3 renders them as ``<svg><use>`` instead of ``<img>``.
 ``Extension.svg`` stays the extension logo shown in the Extension Manager.
 
 .. _language-configuration:

@@ -15,8 +15,8 @@ use TYPO3\CMS\Core\Imaging\IconProvider\SvgSpriteIconProvider;
 // The Netresearch module group is shared: on 13.4, nr_sync and
 // universal_messenger 2.x register the same identifier, and the extension
 // loaded last wins. nr_textdb and nr_sync ship ModuleGroup.svg with identical
-// bytes. The module menu renders the icon inline, so its currentColor letter
-// follows the backend colour scheme.
+// bytes: the white Lufox head on the blue Lufox tile. The module menu renders
+// the icon inline.
 //
 // Record icons are sprite icons, the way core registers its own: their default
 // markup is <svg><use>, which inherits currentColor. An SvgIconProvider icon is

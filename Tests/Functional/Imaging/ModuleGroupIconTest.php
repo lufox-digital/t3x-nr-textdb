@@ -19,9 +19,8 @@ use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 
 /**
- * The module menu renders the group icon with the "inline" markup. Only
- * inline SVG inherits currentColor, so the letter of the [n] logo follows the
- * backend colour scheme while the frame keeps the brand teal.
+ * The module menu renders the group icon with the "inline" markup: the white
+ * Lufox head on the blue Lufox tile.
  */
 #[CoversNothing]
 final class ModuleGroupIconTest extends AbstractFunctionalTestCase
@@ -36,14 +35,15 @@ final class ModuleGroupIconTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function moduleGroupIconInlineMarkupDrawsTheLetterInCurrentColor(): void
+    public function moduleGroupIconInlineMarkupDrawsTheWhiteHeadOnTheBlueTile(): void
     {
         $icon = $this->get(IconFactory::class)->getIcon('extension-netresearch-module', IconSize::MEDIUM);
 
         $markup = $icon->getAlternativeMarkup('inline');
 
         self::assertStringContainsString('<svg', $markup);
-        self::assertStringContainsString('fill="currentColor"', $markup);
-        self::assertStringContainsString('fill="#2F99A4"', $markup);
+        self::assertStringContainsString('<title>Lufox Digital GmbH</title>', $markup);
+        self::assertStringContainsString('fill="#2563EB"', $markup);
+        self::assertStringContainsString('fill="#FFFFFF"', $markup);
     }
 }

@@ -39,6 +39,15 @@ final class BackendIconFilesTest extends UnitTestCase
 
     private const BRAND_TRANSFORM = 'translate(-0.39 -0.04)';
 
+    private const LUFOX_BLUE = '#2563EB';
+
+    /**
+     * The two paths of the Lufox head in ModuleGroup.svg, in document order.
+     */
+    private const LUFOX_HEAD_FIRST_PATH = 'M163.4742,360.0033l32.4265,27.209c1.0806.9067,2.4461,1.4037,3.8567,1.4037h44.1891c1.4106,0,2.7761-.497,3.8567-1.4037l112.4702-94.3735c2.1456-1.8003.8725-5.2981-1.9284-5.2981h-111.8068c-1.4106,0-2.7761.497-3.8567,1.4037l-79.2073,66.4626c-1.4289,1.1989-1.4289,3.3973,0,4.5963h0Z';
+
+    private const LUFOX_HEAD_SECOND_PATH = 'M366.4276,56.3897c0-2.5488-2.9774-3.9365-4.9293-2.2974l-111.5565,93.6793c-1.0808.9077-2.4471,1.4052-3.8585,1.4052h-48.4146c-1.4114,0-2.7776-.4976-3.8585-1.4052L82.2537,54.0923c-1.9519-1.6391-4.9293-.2515-4.9293,2.2974v228.5812c0,1.7736.7847,3.4562,2.1433,4.5963l57.9059,48.5887c1.1152.9359,2.7415.9359,3.8567,0l194.6676-163.345h-.0319l28.486-23.9026c1.3425-1.1264,2.0772-2.89,2.0752-4.9809l-.0172-17.6837h.0172V56.3898h.0004Z';
+
     private const GEOMETRY_ATTRIBUTES = ['d', 'points', 'transform', 'viewBox'];
 
     private const RECORD_VIEWBOX = '0 0 48 48';
@@ -200,22 +209,25 @@ final class BackendIconFilesTest extends UnitTestCase
     }
 
     /**
-     * ModuleGroup.svg is the [n] logo as the Netresearch group icon in the
-     * module menu: the frame in the brand teal and the letter in currentColor,
-     * so the letter takes the menu's text colour. Pinned as its full tree, so
-     * an added attribute, element, style, clip, mask or transform fails.
+     * ModuleGroup.svg is the group icon in the module menu: the white Lufox
+     * head on the blue Lufox tile (#2563EB), titled "Lufox Digital GmbH", in
+     * the same bytes as nr_sync. Pinned as its full tree, so an added
+     * attribute, element, style, clip, mask or transform fails.
      */
     #[Test]
-    public function moduleGroupIconIsTheLogoWithACurrentColorLetter(): void
+    public function moduleGroupIconIsTheWhiteLufoxHeadOnTheBlueTile(): void
     {
         $svg = $this->load(self::ICON_DIR . 'ModuleGroup.svg')->documentElement;
         self::assertInstanceOf(DOMElement::class, $svg);
 
         self::assertSame(
             [
-                ['svg', 0, ['height' => '16', 'viewBox' => self::geometry('0 0 300 300'), 'width' => '16'], ''],
-                ['path', 1, ['d' => self::geometry(self::BRAND_FRAME_PATH), 'fill' => self::BRAND_TEAL, 'transform' => self::geometry(self::BRAND_TRANSFORM)], ''],
-                ['path', 1, ['d' => self::geometry(self::BRAND_LETTER_PATH), 'fill' => 'currentColor', 'transform' => self::geometry(self::BRAND_TRANSFORM)], ''],
+                ['svg', 0, ['viewBox' => self::geometry('0 0 64 64')], ''],
+                ['title', 1, [], 'Lufox Digital GmbH'],
+                ['rect', 1, ['fill' => self::LUFOX_BLUE, 'height' => '64', 'rx' => '8', 'width' => '64'], ''],
+                ['g', 1, ['transform' => self::geometry('translate(6.854 6.961) scale(0.11330)')], ''],
+                ['path', 2, ['d' => self::geometry(self::LUFOX_HEAD_FIRST_PATH), 'fill' => '#FFFFFF'], ''],
+                ['path', 2, ['d' => self::geometry(self::LUFOX_HEAD_SECOND_PATH), 'fill' => '#FFFFFF'], ''],
             ],
             $this->normalisedTree($svg),
         );

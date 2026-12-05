@@ -314,13 +314,13 @@ Icons are registered in `Configuration/Icons.php`:
    ];
 
 The glyphs use ``currentColor``, so they follow the backend colour scheme;
-the second colour is ``var(--nr-icon-accent, #2F99A4)``. The module icon and
+the second colour is ``var(--lx-icon-accent, #2563EB)``. The module icon and
 the record icons are sprite icons, so TYPO3 renders them as ``<svg><use>``
 instead of ``<img>`` everywhere: in the module menu, in the About module and
 in record lists. The record icons are referenced from the TCA through
 ``ctrl.typeicon_classes``. ``Extension.svg`` is the tile
-shown in the Extension Manager: the white glyph on the brand teal with an
-orange accent dot.
+shown in the Extension Manager: the white glyph on a blue Lufox tile with a
+black accent dot.
 
 .. _language-configuration:
 

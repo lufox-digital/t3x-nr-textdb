@@ -23,7 +23,7 @@ use TYPO3\CMS\Core\Imaging\IconProvider\SvgSpriteIconProvider;
 // option: the sprite provider would then inline that file for the inline
 // markup instead of the sprite.
 //
-// The accent is var(--nr-icon-accent) with the brand teal as fallback; no
+// The accent is var(--lx-icon-accent) with the Lufox blue as fallback; no
 // stylesheet sets that property yet.
 return [
     'extension-netresearch-textdb' => [

@@ -93,7 +93,7 @@ All translation files follow XLIFF 1.2 specification:
            <header/>
            <body>
                <trans-unit id="module.title" resname="module.title" translate="no">
-                   <source>Netresearch</source>
+                   <source>Lufox</source>
                </trans-unit>
            </body>
        </file>
@@ -106,10 +106,10 @@ Brand names are marked as untranslatable using ``translate="no"`` attribute:
 .. code-block:: xml
 
    <trans-unit id="module.title" resname="module.title" translate="no">
-       <source>Netresearch</source>
+       <source>Lufox</source>
    </trans-unit>
 
-This ensures "Netresearch" and "TextDb" remain unchanged across all translations.
+This ensures "Lufox" and "TextDb" remain unchanged across all translations.
 
 **UTF-8 Encoding**
 

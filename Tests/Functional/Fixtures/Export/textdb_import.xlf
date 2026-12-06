@@ -2,8 +2,8 @@
 <xliff version="1.0">
     <file source-language="en" datatype="plaintext" original="messages" product-name="nr_textdb_export">
         <header>
-            <authorName>Netresearch</authorName>
-            <authorEmail>info@netresearch.de</authorEmail>
+            <authorName>Lufox Digital GmbH</authorName>
+            <authorEmail>info@lufox.de</authorEmail>
         </header>
         <body>
         <trans-unit id="export|button|gamma" xml:space="preserve">

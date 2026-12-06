@@ -49,7 +49,7 @@ final class BackendIconFilesTest extends UnitTestCase
     private const TRANSLATE_TARGET_PATH = 'M45 28h-4L32 52h4l2.24-6h9.5L50 52h4l-9-24ZM39.76 42l3.24-8.66L46.24 42h-6.48Z';
 
     /**
-     * The rounded tile every Netresearch extension icon sits on.
+     * The rounded tile every Lufox extension icon sits on.
      */
     private const TILE_PATH = 'M8 0h48a8 8 0 0 1 8 8v48a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8Z';
 
@@ -218,7 +218,7 @@ final class BackendIconFilesTest extends UnitTestCase
 
     /**
      * Module.svg is the TextDB module icon in the flat TYPO3 v14 grammar the
-     * Netresearch extensions share: filled shapes only, the source character
+     * Lufox extensions share: filled shapes only, the source character
      * in currentColor, so it takes the surrounding text colour in the light
      * and the dark scheme, and the target letter in the shared accent. No
      * tile: the v14 module menu draws core icons without one. It is a sprite

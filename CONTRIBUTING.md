@@ -57,7 +57,7 @@ The extension has **4 translation files** to work on:
 - Ask questions in Crowdin comments if context is unclear
 
 **❌ DON'T:**
-- Translate proper names: **"Netresearch"** and **"TextDb"** must remain unchanged
+- Translate proper names: **"Lufox"** and **"TextDb"** must remain unchanged
 - Change HTML tags or placeholders
 - Add or remove punctuation that changes the meaning
 - Translate technical terms that are commonly used in English (e.g., "TYPO3", "backend")

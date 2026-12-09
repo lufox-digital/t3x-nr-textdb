@@ -10,6 +10,28 @@ Releases before the switch keep their original format below.
 
 ## [Unreleased]
 
+## [4.2.1] - 2026-12-09
+
+### Changed
+
+- `ext_emconf.php` and `composer.json` name Lufox Digital GmbH as the author company and give the authors' `lufox.de` addresses and homepage, and the package homepage, issues and source URLs point to the `lufox-digital` organisation, so TER shows the Lufox details from this release on.
+
+- References to reusable workflows, container images, Renovate presets and the GitHub API name the renamed organisation `lufox-digital`.
+
+- The backend icons use the Lufox blue `#2563EB` instead of the Netresearch teal `#2F99A4`, and the accent variable they read is `--lx-icon-accent` instead of `--nr-icon-accent`. The extension icon is a blue Lufox tile.
+
+- The copyright lines in the file headers of test fixtures name Lufox Digital GmbH, and the `@author` lines of three unit tests give a `lufox.de` address.
+
+- The XLIFF files that the export writes name `Lufox Digital GmbH` and `info@lufox.de` as author instead of `Netresearch` and `info@netresearch.de`.
+
+- `Build/Scripts/verify-harness.sh` is re-synced with `verify-harness.sh` from agent-harness-skill v1.11.2. The CaptainHook check reads `composer.json` as JSON and counts a permitted `captainhook/hook-installer` unless `composer.lock` or the installed-package list lacks it, the platform comes from the origin remote's host when neither `PLATFORM` nor a CI variable (`GITHUB_ACTIONS`, `GITLAB_CI`) names it, and the shipped-checkpoint check finds the runner in GitLab `include: local` files and `.gitea/workflows` but not in comments.
+
+- `Build/Scripts/verify-harness.sh` is re-synced with the agent-harness skill's current `verify-harness.sh`. Level 3 now also reports a missing `.harness/checkpoints.yml` (a warning, or a failure when a CI job runs `run-shipped-checkpoints`) and counts an enabled `captainhook/hook-installer` plugin as git-hook auto-setup.
+
+### Fixed
+
+- The module icon is registered as a sprite icon, so it follows the light and dark backend colour scheme in the About module and the submodule overview as well, not only in the module menu ([#230](https://github.com/lufox-digital/t3x-nr-textdb/pull/230)).
+
 # 4.2.0
 
 ## FEATURE

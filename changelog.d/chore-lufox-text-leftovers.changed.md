@@ -1,1 +1,0 @@
-- The XLIFF files that the export writes name `Lufox Digital GmbH` and `info@lufox.de` as author instead of `Netresearch` and `info@netresearch.de`.

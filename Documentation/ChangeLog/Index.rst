@@ -23,11 +23,11 @@ Version 4.2.1
 
 **Changes:**
 
-* ``ext_emconf.php`` and ``composer.json`` name Lufox Digital GmbH as the
-  author company and give the authors' ``lufox.de`` addresses and homepage,
-  and the package homepage, issues and source URLs point to the
-  ``lufox-digital`` organisation, so TER shows the Lufox details from this
-  release on
+* ``ext_emconf.php`` names Lufox Digital GmbH as the author company, the
+  authors in ``ext_emconf.php`` and ``composer.json`` have ``lufox.de``
+  addresses, and their ``composer.json`` homepage is ``lufox.de``; the
+  package homepage, issues and source URLs point to the ``lufox-digital``
+  organisation, so TER shows the Lufox details from this release on
 * References to reusable workflows, container images, Renovate presets and
   the GitHub API name the renamed organisation ``lufox-digital``
 * The backend icons use the Lufox blue ``#2563EB`` instead of the

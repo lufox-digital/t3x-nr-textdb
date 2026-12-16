@@ -328,6 +328,13 @@ final class TranslationControllerTest extends UnitTestCase
             {
                 return $this->payload;
             }
+
+            // The permission checks of the module are not under test here, an
+            // admin passes all of them.
+            public function isAdmin(): bool
+            {
+                return true;
+            }
         };
     }
 
@@ -369,6 +376,11 @@ final class TranslationControllerTest extends UnitTestCase
             public function pushModuleData($module, $data, $noSave = 0): void
             {
                 $this->pushedModuleData = $data;
+            }
+
+            public function isAdmin(): bool
+            {
+                return true;
             }
         };
         $GLOBALS['BE_USER'] = $backendUser;
@@ -745,9 +757,9 @@ final class TranslationControllerTest extends UnitTestCase
         }
 
         self::assertSame(
-            [9, 4, 'stored', 'value', 0],
+            [9, 4, 'stored', 'value', 0, null],
             $capturedQueryArguments,
-            'exportAction() must use the persisted filter unmodified in the repository query.',
+            'exportAction() must use the persisted filter unmodified in the repository query and, as an admin, not restrict it to a page.',
         );
     }
 

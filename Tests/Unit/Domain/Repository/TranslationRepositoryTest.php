@@ -34,6 +34,13 @@ final class TranslationRepositoryTest extends UnitTestCase
      */
     private array $equalsCalls = [];
 
+    /**
+     * The constraints the query was finally matched with, in order.
+     *
+     * @var list<object>
+     */
+    private array $matchedConstraints = [];
+
     #[Test]
     public function findByTranslationsAndLanguageRestrictsTheQueryToThePageItIsGiven(): void
     {
@@ -42,6 +49,11 @@ final class TranslationRepositoryTest extends UnitTestCase
         self::assertSame(
             [['sys_language_uid', 2], ['pid', 7]],
             $this->equalsCalls,
+        );
+        self::assertCount(
+            3,
+            $this->matchedConstraints,
+            'The language, the originals and the page all reach the query.',
         );
     }
 
@@ -54,6 +66,7 @@ final class TranslationRepositoryTest extends UnitTestCase
             [['sys_language_uid', 2]],
             $this->equalsCalls,
         );
+        self::assertCount(2, $this->matchedConstraints);
     }
 
     #[Test]
@@ -64,6 +77,11 @@ final class TranslationRepositoryTest extends UnitTestCase
         self::assertSame(
             [['component', 3], ['pid', 7]],
             $this->equalsCalls,
+        );
+        self::assertCount(
+            2,
+            $this->matchedConstraints,
+            'The component and the page both reach the query.',
         );
     }
 
@@ -76,6 +94,7 @@ final class TranslationRepositoryTest extends UnitTestCase
             [['component', 3]],
             $this->equalsCalls,
         );
+        self::assertCount(1, $this->matchedConstraints);
     }
 
     /**
@@ -84,7 +103,8 @@ final class TranslationRepositoryTest extends UnitTestCase
      */
     private function repository(): TranslationRepository
     {
-        $this->equalsCalls = [];
+        $this->equalsCalls        = [];
+        $this->matchedConstraints = [];
 
         $settings = self::createStub(QuerySettingsInterface::class);
         $settings->method('setIgnoreEnableFields')->willReturnSelf();
@@ -102,7 +122,13 @@ final class TranslationRepositoryTest extends UnitTestCase
         );
         $query->method('in')->willReturn(self::createStub(ComparisonInterface::class));
         $query->method('like')->willReturn(self::createStub(ComparisonInterface::class));
-        $query->method('logicalAnd')->willReturn(self::createStub(AndInterface::class));
+        $query->method('logicalAnd')->willReturnCallback(
+            function (object ...$constraints): AndInterface {
+                $this->matchedConstraints = array_values($constraints);
+
+                return self::createStub(AndInterface::class);
+            },
+        );
         $query->method('matching')->willReturnSelf();
         $query->method('execute')->willReturn(self::createStub(QueryResultInterface::class));
 

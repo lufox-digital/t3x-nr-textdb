@@ -1,3 +1,19 @@
+# 1.1.3
+
+## BUGFIX
+
+- 862af7c GH-256: Apply the backend user's permissions in every module action
+
+## MISC
+
+- cdb9eab GH-256: Pin the record lookups of the view and the update in tests
+- b0feef1 GH-256: Document the permissions the backend module needs
+- 9661b6d GH-256: Test the permission checks of the module actions
+
+## Contributors
+
+- Rico Sonntag
+
 # 1.1.2
 
 ## BUGFIX

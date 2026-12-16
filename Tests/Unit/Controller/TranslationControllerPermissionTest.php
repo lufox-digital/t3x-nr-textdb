@@ -469,7 +469,7 @@ final class TranslationControllerPermissionTest extends UnitTestCase
         $GLOBALS['BE_USER'] = $this->backendUser(denied: ['tables_select:' . $table]);
 
         $translationRepository = $this->createMock(TranslationRepository::class);
-        $translationRepository->expects(self::never())->method('findByUid');
+        $translationRepository->expects(self::never())->method('findRecordByUid');
         $this->setControllerProperty('translationRepository', $translationRepository);
 
         self::assertSame(403, $this->controller->translatedAction(5)->getStatusCode());
@@ -727,6 +727,10 @@ final class TranslationControllerPermissionTest extends UnitTestCase
 
         $translationRepository = $this->createMock(TranslationRepository::class);
         $translationRepository->method('findByUid')
+            ->willReturn($this->translation(pid: 0, language: 0));
+        // The record to update is loaded after the parent, so the user stops
+        // being an admin only for the check of the record's own page.
+        $translationRepository->method('findRecordByUid')
             ->willReturnCallback(function () use ($backendUser): Translation {
                 $backendUser->stopBeingAdmin();
 

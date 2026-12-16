@@ -1,0 +1,72 @@
+<?php
+
+/**
+ * This file is part of the package netresearch/nr-textdb.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrTextdb\Tests\Unit\Fixtures;
+
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+
+use function in_array;
+
+/**
+ * A backend user whose rights are plain data, so a unit test can take away a
+ * single right without a database or a session. "denied" holds "right:value"
+ * pairs, which are refused whoever asks, an admin included.
+ */
+final class RightsBackendUser extends BackendUserAuthentication
+{
+    /**
+     * @param list<string> $denied
+     * @param list<string> $noLiveEditingIn
+     * @param list<int>    $deniedLanguages
+     */
+    public function __construct(
+        private bool $admin = true,
+        private readonly array $denied = [],
+        private readonly array $noLiveEditingIn = [],
+        private readonly array $deniedLanguages = [],
+    ) {
+        parent::__construct();
+    }
+
+    /**
+     * Gives up the admin rights, which a test uses to let a check that needs
+     * the database fail after the earlier ones passed as an admin.
+     */
+    public function stopBeingAdmin(): void
+    {
+        $this->admin = false;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->admin;
+    }
+
+    public function check($type, $value): bool
+    {
+        return !in_array($type . ':' . $value, $this->denied, true);
+    }
+
+    public function checkLanguageAccess($langValue): bool
+    {
+        return !in_array((int) $langValue, $this->deniedLanguages, true);
+    }
+
+    public function workspaceAllowsLiveEditingInTable(string $table): bool
+    {
+        return !in_array($table, $this->noLiveEditingIn, true);
+    }
+
+    public function getModuleData(string $module, string $type = ''): mixed
+    {
+        return null;
+    }
+}

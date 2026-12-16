@@ -1215,9 +1215,8 @@ class TranslationController extends ActionController
     }
 
     /**
-     * The page whose records the list and the export show: the storage page,
-     * the only page whose permission the read actions check. Admins also see
-     * records left on other pages (null).
+     * The page whose records the list and the export show: the storage page.
+     * Admins also see records left on other pages (null).
      */
     private function getVisiblePageId(): ?int
     {

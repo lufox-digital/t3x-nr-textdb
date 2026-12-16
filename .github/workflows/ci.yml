@@ -14,7 +14,7 @@ permissions:
 # Per-extension test matrix (intentional-drift): TYPO3 12 supports PHP 8.1-8.3.
 jobs:
   ci:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/ci.yml@main
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/ci.yml@main
     permissions:
       contents: read
     with:

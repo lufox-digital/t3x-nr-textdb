@@ -441,9 +441,10 @@ final class TranslationControllerPermissionTest extends UnitTestCase
     }
 
     #[Test]
-    public function translatedActionRefusesAUserWithoutReadAccessToATextDbTable(): void
+    #[DataProvider('tableProvider')]
+    public function translatedActionRefusesAUserWithoutReadAccessToATextDbTable(string $table): void
     {
-        $GLOBALS['BE_USER'] = $this->backendUser(denied: ['tables_select:tx_nrtextdb_domain_model_type']);
+        $GLOBALS['BE_USER'] = $this->backendUser(denied: ['tables_select:' . $table]);
 
         $translationRepository = $this->createMock(TranslationRepository::class);
         $translationRepository->expects(self::never())->method('findByUid');
@@ -552,6 +553,8 @@ final class TranslationControllerPermissionTest extends UnitTestCase
         return [
             'translation table read'  => ['tables_select:tx_nrtextdb_domain_model_translation'],
             'component table read'    => ['tables_select:tx_nrtextdb_domain_model_component'],
+            'type table read'         => ['tables_select:tx_nrtextdb_domain_model_type'],
+            'environment table read'  => ['tables_select:tx_nrtextdb_domain_model_environment'],
             'translation table write' => ['tables_modify:tx_nrtextdb_domain_model_translation'],
             'the value field'         => ['non_exclude_fields:tx_nrtextdb_domain_model_translation:value'],
         ];

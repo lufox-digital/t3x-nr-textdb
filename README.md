@@ -25,8 +25,8 @@ You can also switch off the "create if missing feature" if you want.
 
 The module checks the permissions of the backend user itself. An admin passes the table, page, field and language checks, the workspace requirement below applies to an admin as well. Any other user needs:
 
-- **Tables:** "Tables (listing)" for the four TextDB tables (translation, component, type, environment) to list, export, view and save a translation. "Tables (modify)" for the four tables to import, and for the translation table alone to save a translation.
-- **Page:** The "Show page" permission on the TextDB storage page to read and the "Edit content" permission to write. A record is also checked against the page it is stored on.
+- **Tables:** "Tables (listing)" for the TextDB tables (translation, component, type, environment) to list, export, view and save a translation. "Tables (modify)" for all of these tables to import, and for the translation table alone to save a translation.
+- **Page:** The "Show page" permission on the TextDB storage page to read and the "Edit content" permission to write. A save needs both. A record is also checked against the page it is stored on.
 - **Fields:** The excluded field `value` of the translation table to save a translation. Adding a translation in another language needs the excluded fields `sys_language_uid`, `environment`, `component`, `type` and `placeholder` of the translation table as well. An import needs all of these and the `name` of the component, type and environment tables.
 - **Languages:** The language of every translation a user adds, saves or imports.
 - **Workspace:** Saving and importing write live records, so a user in a draft workspace needs a workspace that allows live editing.

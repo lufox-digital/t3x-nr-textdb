@@ -435,9 +435,9 @@ class TranslationController extends ActionController
         /** @var Translation|null $parentTranslation */
         $parentTranslation = $this->translationRepository->findByUid($parent);
 
-        // A new translation is a localisation of the parent, which DataHandler
-        // allows only to a user who may see the parent's page. A parent the
-        // user may not see is treated like one that does not exist.
+        // A new translation is a localisation of the parent, so the user must
+        // be able to see the parent's page. A parent the user may not see is
+        // treated like one that does not exist.
         if (
             ($parentTranslation instanceof Translation)
             && !$this->hasPageAccess((int) $parentTranslation->getPid(), Permission::PAGE_SHOW)
@@ -1133,8 +1133,8 @@ class TranslationController extends ActionController
     private function mayWriteTextDb(array $tables): bool
     {
         // A save writes the live record. The TextDB tables are not
-        // workspace-aware, so DataHandler allows that in a draft workspace
-        // only when the workspace permits live editing.
+        // workspace-aware, so a write needs a workspace that allows live
+        // editing.
         foreach ($tables as $table) {
             if (!$this->getBackendUser()->workspaceAllowsLiveEditingInTable($table)) {
                 return false;
@@ -1146,8 +1146,7 @@ class TranslationController extends ActionController
 
     /**
      * Whether the user may edit the excluded fields, given as "table:field"
-     * (the group's non_exclude_fields, which DataHandler applies to every
-     * field a write sets).
+     * (the group's non_exclude_fields).
      *
      * @param list<string> $fields
      */

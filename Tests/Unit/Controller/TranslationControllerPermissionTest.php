@@ -12,7 +12,9 @@ declare(strict_types=1);
 namespace Netresearch\NrTextdb\Tests\Unit\Controller;
 
 use Netresearch\NrTextdb\Controller\TranslationController;
+use Netresearch\NrTextdb\Domain\Model\Component;
 use Netresearch\NrTextdb\Domain\Model\Translation;
+use Netresearch\NrTextdb\Domain\Model\Type;
 use Netresearch\NrTextdb\Domain\Repository\ComponentRepository;
 use Netresearch\NrTextdb\Domain\Repository\TranslationRepository;
 use Netresearch\NrTextdb\Domain\Repository\TypeRepository;
@@ -35,14 +37,20 @@ use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\Locale;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Mvc\Request as ExtbaseRequest;
 use TYPO3\CMS\Extbase\Persistence\Generic\PersistenceManager;
+use TYPO3\CMS\Extbase\Persistence\QueryResultInterface;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use TYPO3Fluid\Fluid\View\ViewInterface;
 
 use function file_put_contents;
+use function glob;
+use function preg_match;
+use function rmdir;
+use function serialize;
 use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
@@ -62,6 +70,8 @@ use function unlink;
  */
 #[CoversClass(TranslationController::class)]
 #[UsesClass(Translation::class)]
+#[UsesClass(Component::class)]
+#[UsesClass(Type::class)]
 final class TranslationControllerPermissionTest extends UnitTestCase
 {
     private const TABLES = [
@@ -251,6 +261,170 @@ final class TranslationControllerPermissionTest extends UnitTestCase
         } catch (RuntimeException $exception) {
             self::assertSame('reached the query', $exception->getMessage());
         }
+    }
+
+    #[Test]
+    public function listActionOffersANonAdminOnlyTheComponentAndTypeOfTheStoragePageAsDefault(): void
+    {
+        $GLOBALS['BE_USER'] = new RightsBackendUser(dropAdminWhenModuleDataIsRead: true);
+        $this->wireControllerRequest(['component' => '99', 'type' => '88']);
+
+        $componentRepository = self::createStub(ComponentRepository::class);
+        $componentRepository->method('findAllOnPage')->willReturn([]);
+        $componentRepository->method('findByUid')->willReturn(new Component());
+        $typeRepository = self::createStub(TypeRepository::class);
+        $typeRepository->method('findAllOnPage')->willReturn([]);
+        $typeRepository->method('findByUid')->willReturn(new Type());
+        $translationRepository = self::createStub(TranslationRepository::class);
+        $translationRepository->method('findAllByComponentTypePlaceholderValueAndLanguage')
+            ->willReturn(self::createStub(QueryResultInterface::class));
+
+        $this->setControllerProperty('componentRepository', $componentRepository);
+        $this->setControllerProperty('typeRepository', $typeRepository);
+        $this->setControllerProperty('translationRepository', $translationRepository);
+
+        $assigned = [];
+        $view     = self::createStub(ViewInterface::class);
+        $view->method('assignMultiple')->willReturnCallback(
+            static function (array $values) use (&$assigned, $view): ViewInterface {
+                $assigned = $values;
+
+                return $view;
+            },
+        );
+        $this->setControllerProperty('view', $view);
+
+        try {
+            $this->controller->listAction();
+        } catch (Throwable) {
+            // The module template is never set up outside processRequest(),
+            // so the action ends with an Error after the view assignment.
+        }
+
+        self::assertArrayHasKey('defaultComponent', $assigned);
+        self::assertNull($assigned['defaultComponent']);
+        self::assertNull($assigned['defaultType']);
+    }
+
+    #[Test]
+    public function exportActionRestrictsTheQueriesOfANonAdminToTheStoragePage(): void
+    {
+        $GLOBALS['BE_USER'] = new RightsBackendUser(
+            dropAdminWhenModuleDataIsRead: true,
+            moduleData: serialize(['component' => 9, 'type' => 4, 'placeholder' => 'stored', 'value' => 'value']),
+        );
+
+        $translationService = self::createStub(TranslationService::class);
+        $translationService->method('getAllLanguages')->willReturn([
+            $this->siteLanguage(0, 'en'),
+            $this->siteLanguage(2, 'de'),
+        ]);
+
+        $emptyResult = self::createStub(QueryResultInterface::class);
+        $emptyResult->method('count')->willReturn(0);
+
+        $translationRepository = $this->createMock(TranslationRepository::class);
+        $translationRepository->expects(self::once())
+            ->method('findAllByComponentTypePlaceholderValueAndLanguage')
+            ->with(9, 4, 'stored', 'value', 0, 7)
+            ->willReturn($emptyResult);
+        $translationRepository->expects(self::once())
+            ->method('findByTranslationsAndLanguage')
+            ->with([], 2, 7)
+            ->willThrowException(new RuntimeException('reached the second query'));
+
+        $this->setControllerProperty('translationService', $translationService);
+        $this->setControllerProperty('translationRepository', $translationRepository);
+
+        try {
+            $this->controller->exportAction();
+
+            self::fail('exportAction() should have reached the second query.');
+        } catch (RuntimeException $exception) {
+            self::assertSame('reached the second query', $exception->getMessage());
+        } finally {
+            foreach (glob('/tmp/*-textdb-export') === false ? [] : glob('/tmp/*-textdb-export') as $leftoverDirectory) {
+                if (preg_match('/^\/tmp\/[0-9a-f]{32}-textdb-export$/', $leftoverDirectory) === 1) {
+                    rmdir($leftoverDirectory);
+                }
+            }
+        }
+    }
+
+    #[Test]
+    public function readActionsAskForTheShowPermissionOfThePage(): void
+    {
+        $this->setControllerProperty('pid', 0);
+        $backendUser        = $this->backendUser(admin: false);
+        $GLOBALS['BE_USER'] = $backendUser;
+
+        $this->controller->listAction();
+        $this->controller->exportAction();
+        $this->controller->translatedAction(5);
+
+        self::assertSame(
+            [Permission::PAGE_SHOW, Permission::PAGE_SHOW, Permission::PAGE_SHOW],
+            $backendUser->requestedPagePermissions(),
+        );
+    }
+
+    #[Test]
+    public function writeActionsAskForTheEditPermissionOfThePage(): void
+    {
+        $this->setControllerProperty('pid', 0);
+        $backendUser        = $this->backendUser(admin: false);
+        $GLOBALS['BE_USER'] = $backendUser;
+
+        $this->controller->importAction();
+        $this->controller->translateRecordAction(5);
+
+        self::assertSame(
+            [Permission::CONTENT_EDIT, Permission::PAGE_SHOW],
+            $backendUser->requestedPagePermissions(),
+        );
+    }
+
+    #[Test]
+    public function translatedActionAsksForTheShowPermissionOfThePageOfTheRecord(): void
+    {
+        $backendUser        = $this->backendUser();
+        $GLOBALS['BE_USER'] = $backendUser;
+
+        $translationRepository = $this->createMock(TranslationRepository::class);
+        $translationRepository->method('findByUid')
+            ->willReturnCallback(function () use ($backendUser): Translation {
+                $backendUser->stopBeingAdmin();
+
+                return $this->translation(pid: 0, language: 0);
+            });
+        $this->setControllerProperty('translationRepository', $translationRepository);
+
+        $this->controller->translatedAction(5);
+
+        self::assertSame([Permission::PAGE_SHOW], $backendUser->requestedPagePermissions());
+    }
+
+    #[Test]
+    public function translateRecordActionAsksForTheShowPermissionOfTheParentAndTheEditPermissionOfTheRecord(): void
+    {
+        $backendUser        = $this->backendUser();
+        $GLOBALS['BE_USER'] = $backendUser;
+
+        $translationRepository = $this->createMock(TranslationRepository::class);
+        $translationRepository->method('findByUid')
+            ->willReturnCallback(function () use ($backendUser): Translation {
+                $backendUser->stopBeingAdmin();
+
+                return $this->translation(pid: 0, language: 1);
+            });
+        $this->wireTranslateRecord($translationRepository);
+
+        $this->controller->translateRecordAction(5, [], [9 => 'geändert']);
+
+        self::assertSame(
+            [Permission::PAGE_SHOW, Permission::CONTENT_EDIT],
+            $backendUser->requestedPagePermissions(),
+        );
     }
 
     #[Test]
@@ -571,6 +745,17 @@ final class TranslationControllerPermissionTest extends UnitTestCase
         array $deniedLanguages = [],
     ): RightsBackendUser {
         return new RightsBackendUser($admin, $denied, $noLiveEditingIn, $deniedLanguages);
+    }
+
+    private function siteLanguage(int $languageId, string $code): SiteLanguage
+    {
+        $locale = self::createStub(Locale::class);
+        $locale->method('getLanguageCode')->willReturn($code);
+        $language = self::createStub(SiteLanguage::class);
+        $language->method('getLanguageId')->willReturn($languageId);
+        $language->method('getLocale')->willReturn($locale);
+
+        return $language;
     }
 
     private function translation(int $pid, int $language, int $uid = 9): Translation

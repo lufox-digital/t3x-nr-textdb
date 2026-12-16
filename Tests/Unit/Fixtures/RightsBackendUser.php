@@ -23,6 +23,11 @@ use function in_array;
 final class RightsBackendUser extends BackendUserAuthentication
 {
     /**
+     * @var list<int>
+     */
+    private array $requestedPagePermissions = [];
+
+    /**
      * @param list<string> $denied
      * @param list<string> $noLiveEditingIn
      * @param list<int>    $deniedLanguages
@@ -33,6 +38,7 @@ final class RightsBackendUser extends BackendUserAuthentication
         private readonly array $noLiveEditingIn = [],
         private readonly array $deniedLanguages = [],
         private readonly bool $dropAdminWhenModuleDataIsRead = false,
+        private readonly ?string $moduleData = null,
     ) {
         parent::__construct();
     }
@@ -44,6 +50,24 @@ final class RightsBackendUser extends BackendUserAuthentication
     public function stopBeingAdmin(): void
     {
         $this->admin = false;
+    }
+
+    /**
+     * The page permissions a check asked for, in the order of the asks. Only
+     * a non-admin asks, because an admin passes before the clause is built.
+     *
+     * @return list<int>
+     */
+    public function requestedPagePermissions(): array
+    {
+        return $this->requestedPagePermissions;
+    }
+
+    public function getPagePermsClause($perms): string
+    {
+        $this->requestedPagePermissions[] = (int) $perms;
+
+        return '1=1';
     }
 
     public function isAdmin(): bool
@@ -77,6 +101,13 @@ final class RightsBackendUser extends BackendUserAuthentication
             $this->admin = false;
         }
 
-        return null;
+        return $this->moduleData;
+    }
+
+    /**
+     * Storing the module data needs a user session, which a unit test has not.
+     */
+    public function pushModuleData(string $module, mixed $data, bool $dontPersistImmediately = false): void
+    {
     }
 }

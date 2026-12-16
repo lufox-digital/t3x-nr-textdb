@@ -219,6 +219,41 @@ final class TranslationControllerPermissionTest extends UnitTestCase
     }
 
     #[Test]
+    public function listActionRestrictsTheQueriesOfANonAdminToTheStoragePage(): void
+    {
+        $GLOBALS['BE_USER'] = new RightsBackendUser(dropAdminWhenModuleDataIsRead: true);
+        $this->wireControllerRequest([]);
+
+        $componentRepository = $this->createMock(ComponentRepository::class);
+        $componentRepository->expects(self::once())
+            ->method('findAllOnPage')
+            ->with(7)
+            ->willReturn([]);
+        $typeRepository = $this->createMock(TypeRepository::class);
+        $typeRepository->expects(self::once())
+            ->method('findAllOnPage')
+            ->with(7)
+            ->willReturn([]);
+        $translationRepository = $this->createMock(TranslationRepository::class);
+        $translationRepository->expects(self::once())
+            ->method('findAllByComponentTypePlaceholderValueAndLanguage')
+            ->with(0, 0, null, null, 0, 7)
+            ->willThrowException(new RuntimeException('reached the query'));
+
+        $this->setControllerProperty('componentRepository', $componentRepository);
+        $this->setControllerProperty('typeRepository', $typeRepository);
+        $this->setControllerProperty('translationRepository', $translationRepository);
+
+        try {
+            $this->controller->listAction();
+
+            self::fail('listAction() should have reached the query.');
+        } catch (RuntimeException $exception) {
+            self::assertSame('reached the query', $exception->getMessage());
+        }
+    }
+
+    #[Test]
     #[DataProvider('tableProvider')]
     public function exportActionRefusesAUserWithoutReadAccessToATextDbTable(string $table): void
     {

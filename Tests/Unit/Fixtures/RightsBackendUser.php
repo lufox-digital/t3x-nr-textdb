@@ -32,6 +32,7 @@ final class RightsBackendUser extends BackendUserAuthentication
         private readonly array $denied = [],
         private readonly array $noLiveEditingIn = [],
         private readonly array $deniedLanguages = [],
+        private readonly bool $dropAdminWhenModuleDataIsRead = false,
     ) {
         parent::__construct();
     }
@@ -65,8 +66,17 @@ final class RightsBackendUser extends BackendUserAuthentication
         return !in_array($table, $this->noLiveEditingIn, true);
     }
 
+    /**
+     * An action reads its stored module data right after its permission
+     * checks, so a user who gives up the admin rights here is a non-admin for
+     * everything the action does afterwards.
+     */
     public function getModuleData(string $module, string $type = ''): mixed
     {
+        if ($this->dropAdminWhenModuleDataIsRead) {
+            $this->admin = false;
+        }
+
         return null;
     }
 }

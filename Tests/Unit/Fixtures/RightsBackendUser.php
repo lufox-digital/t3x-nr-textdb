@@ -39,6 +39,7 @@ final class RightsBackendUser extends BackendUserAuthentication
         private readonly array $deniedLanguages = [],
         private readonly bool $dropAdminWhenModuleDataIsRead = false,
         private readonly ?string $moduleData = null,
+        private ?int $adminChecks = null,
     ) {
         parent::__construct();
     }
@@ -70,8 +71,23 @@ final class RightsBackendUser extends BackendUserAuthentication
         return '1=1';
     }
 
+    /**
+     * With a number of admin checks, the user is an admin for that many calls
+     * and a non-admin afterwards, which lets the first permission check of an
+     * action pass and the next one fail without a database.
+     */
     public function isAdmin(): bool
     {
+        if ($this->adminChecks !== null) {
+            if ($this->adminChecks > 0) {
+                --$this->adminChecks;
+
+                return true;
+            }
+
+            return false;
+        }
+
         return $this->admin;
     }
 

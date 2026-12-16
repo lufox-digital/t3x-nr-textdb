@@ -405,6 +405,27 @@ final class TranslationControllerPermissionTest extends UnitTestCase
     }
 
     #[Test]
+    public function translateRecordActionRefusesAUserWhoMayNotEditTheStoragePage(): void
+    {
+        $this->setControllerProperty('pid', 0);
+        $backendUser        = new RightsBackendUser(adminChecks: 1);
+        $GLOBALS['BE_USER'] = $backendUser;
+
+        $translationRepository = $this->createMock(TranslationRepository::class);
+        $translationRepository->expects(self::never())->method('findByUid');
+        $this->setControllerProperty('translationRepository', $translationRepository);
+
+        $response = $this->controller->translateRecordAction(5, [], [9 => 'geändert']);
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame(
+            [Permission::CONTENT_EDIT],
+            $backendUser->requestedPagePermissions(),
+            'The read check passes, the write check asks for the edit permission and fails.',
+        );
+    }
+
+    #[Test]
     public function translateRecordActionAsksForTheShowPermissionOfTheParentAndTheEditPermissionOfTheRecord(): void
     {
         $backendUser        = $this->backendUser();

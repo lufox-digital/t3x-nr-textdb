@@ -93,4 +93,33 @@ class AbstractRepository extends Repository
 
         return (bool) ($this->getExtensionConfiguration('createIfMissing') ?? false);
     }
+
+    /**
+     * Returns every record, or only the records on one page.
+     *
+     * @param int|null $pageId Only records on this page; null for records on any page
+     *
+     * @return array<int, DomainObjectInterface>
+     */
+    public function findAllOnPage(?int $pageId): array
+    {
+        $query = $this->createQuery();
+
+        if ($pageId !== null) {
+            $query
+                ->getQuerySettings()
+                ->setRespectStoragePage(true)
+                ->setStoragePageIds([$pageId]);
+        }
+
+        $records = [];
+
+        foreach ($query->execute() as $record) {
+            if ($record instanceof DomainObjectInterface) {
+                $records[] = $record;
+            }
+        }
+
+        return $records;
+    }
 }

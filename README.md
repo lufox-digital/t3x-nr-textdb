@@ -21,6 +21,18 @@ composer require netresearch/nr-textdb
 You can set the PID for your translations in the extension configuration.
 You can also switch off the "create if missing feature" if you want.
 
+### Permissions of the backend module
+
+The module checks the permissions of the backend user itself. An admin passes the table, page, field and language checks, the workspace requirement below applies to an admin as well. Any other user needs:
+
+- **Tables:** "Tables (listing)" for the TextDB tables (translation, component, type, environment) to list, export, view and save a translation. "Tables (modify)" for all of these tables to import, and for the translation table alone to save a translation.
+- **Page:** The "Show page" permission on the TextDB storage page to read and the "Edit content" permission to write. A save needs both. A record is also checked against the page it is stored on.
+- **Fields:** The excluded field `value` of the translation table to save a translation. Adding a translation in another language needs the excluded fields `sys_language_uid`, `environment`, `component`, `type` and `placeholder` of the translation table as well. An import needs all of these and the `name` of the component, type and environment tables.
+- **Languages:** The language of every translation a user adds, saves or imports.
+- **Workspace:** Saving and importing write live records, so a user in a draft workspace needs a workspace that allows live editing.
+
+In the list and the export, a non-admin sees only the records on the TextDB storage page, and a record opened by its uid is checked against the page it is stored on. An action answers with "403" when the user lacks the table rights, the permission on the storage page, the live-editing workspace or the excluded fields it needs up front (the `value` field to save, the import fields to import). When a user saves, a translation in a language the user may not edit, on a page the user may not edit, or a new translation without the creation fields is skipped without an error. An import skips the languages the user may not edit and lists an error for each.
+
 ## Export and Import
 
 The TextDB offer the ability to import and export translations. 

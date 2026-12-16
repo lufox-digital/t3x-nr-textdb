@@ -105,6 +105,12 @@
             <trans-unit id="message.error.import">
                 <target>Der Dateiname stimmt nicht mit dem erwarteten Muster überein.</target>
             </trans-unit>
+            <trans-unit id="message.error.import.language.denied">
+                <target>Sie dürfen die Sprache „%s“ nicht bearbeiten, daher wurden ihre Einträge nicht importiert.</target>
+            </trans-unit>
+            <trans-unit id="message.error.access.denied">
+                <target>Ihnen fehlen die Berechtigungen für diese Aktion: Zugriff auf die TextDB-Tabellen, auf die TextDB-Speicherseite und, um Änderungen vorzunehmen, auf den Live-Workspace.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

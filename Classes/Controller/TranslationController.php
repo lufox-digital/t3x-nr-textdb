@@ -25,6 +25,7 @@ use SimpleXMLElement;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationPathDoesNotExistException;
@@ -38,9 +39,11 @@ use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Pagination\SimplePagination;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use TYPO3\CMS\Extbase\Http\ForwardResponse;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use TYPO3\CMS\Extbase\Pagination\QueryResultPaginator;
@@ -69,6 +72,47 @@ use function unserialize;
  */
 class TranslationController extends ActionController
 {
+    private const TRANSLATION_TABLE = 'tx_nrtextdb_domain_model_translation';
+
+    /**
+     * Every table the module reads, and every table an import may write, because it
+     * creates missing components, types and environments.
+     */
+    private const TEXTDB_TABLES = [
+        self::TRANSLATION_TABLE,
+        'tx_nrtextdb_domain_model_component',
+        'tx_nrtextdb_domain_model_type',
+        'tx_nrtextdb_domain_model_environment',
+    ];
+
+    /**
+     * Saving a translation writes its value, an excluded field.
+     */
+    private const TRANSLATION_VALUE_FIELD = 'tx_nrtextdb_domain_model_translation:value';
+
+    /**
+     * Creating a translation writes these excluded fields.
+     */
+    private const TRANSLATION_CREATE_FIELDS = [
+        'tx_nrtextdb_domain_model_translation:sys_language_uid',
+        'tx_nrtextdb_domain_model_translation:environment',
+        'tx_nrtextdb_domain_model_translation:component',
+        'tx_nrtextdb_domain_model_translation:type',
+        'tx_nrtextdb_domain_model_translation:placeholder',
+        self::TRANSLATION_VALUE_FIELD,
+    ];
+
+    /**
+     * An import creates translations and also components, types and
+     * environments, writing their names.
+     */
+    private const IMPORT_FIELDS = [
+        ...self::TRANSLATION_CREATE_FIELDS,
+        'tx_nrtextdb_domain_model_component:name',
+        'tx_nrtextdb_domain_model_type:name',
+        'tx_nrtextdb_domain_model_environment:name',
+    ];
+
     /**
      * @var ModuleTemplateFactory
      */
@@ -233,6 +277,10 @@ class TranslationController extends ActionController
      */
     public function listAction(): ResponseInterface
     {
+        if (!$this->mayReadTextDb(self::TEXTDB_TABLES)) {
+            return $this->accessDeniedResponse();
+        }
+
         if ($this->pid === 0) {
             $this->moduleTemplate->addFlashMessage(
                 'Please configure a valid storage page ID in the extension configuration.',
@@ -266,8 +314,13 @@ class TranslationController extends ActionController
             $value = $this->normalizeTextFilter($this->request->getArgument('value'));
         }
 
-        $defaultComponent   = $this->componentRepository->findByUid($componentId);
-        $defaultType        = $this->typeRepository->findByUid($typeId);
+        // A non-admin sees only the components and types stored on the
+        // storage page, like the translations themselves.
+        $components = $this->componentRepository->findAllOnPage($this->getVisiblePageId());
+        $types      = $this->typeRepository->findAllOnPage($this->getVisiblePageId());
+
+        $defaultComponent   = $this->findByUidIn($components, $componentId);
+        $defaultType        = $this->findByUidIn($types, $typeId);
         $defaultPlaceholder = $placeholder;
         $defaultValue       = $value;
 
@@ -276,7 +329,9 @@ class TranslationController extends ActionController
                 $componentId,
                 $typeId,
                 $placeholder,
-                $value
+                $value,
+                0,
+                $this->getVisiblePageId(),
             );
 
         $this->persistConfigInBeUserData(
@@ -293,8 +348,8 @@ class TranslationController extends ActionController
             'defaultType'        => $defaultType,
             'defaultPlaceholder' => $defaultPlaceholder,
             'defaultValue'       => $defaultValue,
-            'components'         => $this->componentRepository->findAll()->toArray(),
-            'types'              => $this->typeRepository->findAll()->toArray(),
+            'components'         => $components,
+            'types'              => $types,
             'translations'       => $translations,
             'textDbPid'          => $this->pid,
             'action'             => 'list',
@@ -314,9 +369,22 @@ class TranslationController extends ActionController
      */
     public function translatedAction(int $uid): ResponseInterface
     {
+        if (!$this->mayReadTextDb(self::TEXTDB_TABLES)) {
+            return $this->accessDeniedResponse();
+        }
+
+        $original = $this->translationRepository->findByUid($uid);
+
+        if (
+            ($original instanceof Translation)
+            && !$this->hasPageAccess((int) $original->getPid(), Permission::PAGE_SHOW)
+        ) {
+            return $this->accessDeniedResponse();
+        }
+
         $translated = array_merge(
             [
-                $this->translationRepository->findByUid($uid),
+                $original,
             ],
             $this->translationRepository->findByPidAndLanguage($uid)
         );
@@ -350,14 +418,39 @@ class TranslationController extends ActionController
      */
     public function translateRecordAction(int $parent, array $new = [], array $update = []): ResponseInterface
     {
+        if (
+            !$this->mayReadTextDb(self::TEXTDB_TABLES)
+            || !$this->mayWriteTextDb([self::TRANSLATION_TABLE])
+            || !$this->mayEditFields([self::TRANSLATION_VALUE_FIELD])
+        ) {
+            return $this->accessDeniedResponse();
+        }
+
+        $backendUser = $this->getBackendUser();
+        $mayCreate   = $this->mayEditFields(self::TRANSLATION_CREATE_FIELDS);
+
         $this->translationRepository
             ->injectPersistenceManager($this->persistenceManager);
 
         /** @var Translation|null $parentTranslation */
         $parentTranslation = $this->translationRepository->findByUid($parent);
 
-        if ($parentTranslation instanceof Translation) {
+        // A new translation is a localisation of the parent, so the user must
+        // be able to see the parent's page. A parent the user may not see is
+        // treated like one that does not exist.
+        if (
+            ($parentTranslation instanceof Translation)
+            && !$this->hasPageAccess((int) $parentTranslation->getPid(), Permission::PAGE_SHOW)
+        ) {
+            $parentTranslation = null;
+        }
+
+        if ($mayCreate && ($parentTranslation instanceof Translation)) {
             foreach ($new as $language => $value) {
+                if (!$backendUser->checkLanguageAccess((int) $language)) {
+                    continue;
+                }
+
                 $translation = $this->translationService
                     ->createTranslationFromParent(
                         $parentTranslation,
@@ -375,7 +468,11 @@ class TranslationController extends ActionController
             /** @var Translation $translation */
             $translation = $this->translationRepository->findByUid($translationUid);
 
-            if ($translation instanceof Translation) {
+            if (
+                ($translation instanceof Translation)
+                && $backendUser->checkLanguageAccess($translation->getSysLanguageUid())
+                && $this->hasPageAccess((int) $translation->getPid(), Permission::CONTENT_EDIT)
+            ) {
                 $translation->setValue($value);
 
                 $this->translationRepository->update($translation);
@@ -402,6 +499,10 @@ class TranslationController extends ActionController
      */
     public function exportAction(): ResponseInterface
     {
+        if (!$this->mayReadTextDb(self::TEXTDB_TABLES)) {
+            return $this->accessDeniedResponse();
+        }
+
         $exportKey   = md5(uniqid('', true) . time()) . '-textdb-export';
         $exportDir   = '/tmp/' . $exportKey;
         $archivePath = $exportDir . '/export.zip';
@@ -453,6 +554,8 @@ class TranslationController extends ActionController
                         $type,
                         $placeholder,
                         $value,
+                        0,
+                        $this->getVisiblePageId(),
                     );
 
                 $originals = $this->writeTranslationExportFile(
@@ -466,7 +569,8 @@ class TranslationController extends ActionController
                 $translations = $this->translationRepository
                     ->findByTranslationsAndLanguage(
                         $originals,
-                        $language->getLanguageId()
+                        $language->getLanguageId(),
+                        $this->getVisiblePageId(),
                     );
 
                 $this->writeTranslationExportFile(
@@ -568,6 +672,13 @@ class TranslationController extends ActionController
      */
     public function importAction(bool $update = false): ResponseInterface
     {
+        if (
+            !$this->mayWriteTextDb(self::TEXTDB_TABLES)
+            || !$this->mayEditFields(self::IMPORT_FIELDS)
+        ) {
+            return $this->accessDeniedResponse();
+        }
+
         $this->view->assign('action', 'import');
 
         /** @var UploadedFile|null $translationFile */
@@ -616,7 +727,19 @@ class TranslationController extends ActionController
 
             $languageUid   = $language->getLanguageId();
             $languageTitle = $language->getTitle();
-            $languages[]   = $languageTitle;
+
+            if (!$this->getBackendUser()->checkLanguageAccess($languageUid)) {
+                $errors[] = sprintf(
+                    $this->getLanguageService()->sL(
+                        'LLL:EXT:nr_textdb/Resources/Private/Language/locallang.xlf:message.error.import.language.denied'
+                    ),
+                    $languageTitle,
+                );
+
+                continue;
+            }
+
+            $languages[] = $languageTitle;
 
             libxml_use_internal_errors(true);
 
@@ -986,6 +1109,127 @@ class TranslationController extends ActionController
                 $tableConfiguration['group']
             );
         }
+    }
+
+    /**
+     * The module stores records through Extbase persistence, not DataHandler,
+     * so it checks the backend user's permissions itself: the table rights
+     * (tables_select, or tables_modify for a write) and the page permission on
+     * the storage page including the web mounts, plus, for a write, a
+     * workspace that allows live editing, because the TextDB tables are not
+     * workspace-aware. The callers add the field and language checks. Admins
+     * pass the table and page checks.
+     *
+     * @param list<string> $tables
+     */
+    private function mayReadTextDb(array $tables): bool
+    {
+        return $this->mayAccessTextDb($tables, 'tables_select', Permission::PAGE_SHOW);
+    }
+
+    /**
+     * @param list<string> $tables
+     */
+    private function mayWriteTextDb(array $tables): bool
+    {
+        // A save writes the live record. The TextDB tables are not
+        // workspace-aware, so a write needs a workspace that allows live
+        // editing.
+        foreach ($tables as $table) {
+            if (!$this->getBackendUser()->workspaceAllowsLiveEditingInTable($table)) {
+                return false;
+            }
+        }
+
+        return $this->mayAccessTextDb($tables, 'tables_modify', Permission::CONTENT_EDIT);
+    }
+
+    /**
+     * Whether the user may edit the excluded fields, given as "table:field"
+     * (the group's non_exclude_fields).
+     *
+     * @param list<string> $fields
+     */
+    private function mayEditFields(array $fields): bool
+    {
+        foreach ($fields as $field) {
+            if (!$this->getBackendUser()->check('non_exclude_fields', $field)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<string>                    $tables
+     * @param 'tables_select'|'tables_modify' $tableRight
+     */
+    private function mayAccessTextDb(array $tables, string $tableRight, int $pagePermission): bool
+    {
+        $backendUser = $this->getBackendUser();
+
+        foreach ($tables as $table) {
+            if (!$backendUser->check($tableRight, $table)) {
+                return false;
+            }
+        }
+
+        return $this->hasPageAccess($this->pid, $pagePermission);
+    }
+
+    /**
+     * Whether the backend user holds the permission on the page, including its
+     * web mounts. The module looks records up by uid without restricting them
+     * to the storage page, so a record's own page is checked as well.
+     */
+    private function hasPageAccess(int $pageId, int $pagePermission): bool
+    {
+        if ($this->getBackendUser()->isAdmin()) {
+            return true;
+        }
+
+        return BackendUtility::readPageAccess(
+            $pageId,
+            $this->getBackendUser()->getPagePermsClause($pagePermission),
+        ) !== false;
+    }
+
+    /**
+     * @template T of DomainObjectInterface
+     *
+     * @param array<int, T> $records
+     *
+     * @return T|null
+     */
+    private function findByUidIn(array $records, int $uid): ?DomainObjectInterface
+    {
+        foreach ($records as $record) {
+            if ($record->getUid() === $uid) {
+                return $record;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The page whose records the list and the export show: the storage page.
+     * Admins also see records left on other pages (null).
+     */
+    private function getVisiblePageId(): ?int
+    {
+        return $this->getBackendUser()->isAdmin() ? null : $this->pid;
+    }
+
+    private function accessDeniedResponse(): ResponseInterface
+    {
+        $message = $this->getLanguageService()->sL(
+            'LLL:EXT:nr_textdb/Resources/Private/Language/locallang.xlf:message.error.access.denied'
+        );
+
+        return $this->htmlResponse(htmlspecialchars($message))
+            ->withStatus(403);
     }
 
     /**

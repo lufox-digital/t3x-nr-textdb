@@ -289,9 +289,10 @@ final class BackendIconFilesTest extends UnitTestCase
             foreach ($element->attributes as $attribute) {
                 $value = $attribute->nodeValue ?? '';
 
-                $attributes[$attribute->nodeName] = in_array($attribute->nodeName, self::GEOMETRY_ATTRIBUTES, true)
-                    ? self::geometry($value)
-                    : $value;
+                $attributes[$attribute->nodeName] = $value;
+                if (in_array($attribute->nodeName, self::GEOMETRY_ATTRIBUTES, true)) {
+                    $attributes[$attribute->nodeName] = self::geometry($value);
+                }
             }
 
             ksort($attributes);
@@ -305,7 +306,10 @@ final class BackendIconFilesTest extends UnitTestCase
                 ++$depth;
             }
 
-            $text   = $element->localName === 'title' ? trim($element->textContent) : '';
+            $text = '';
+            if ($element->localName === 'title') {
+                $text = trim($element->textContent);
+            }
             $tree[] = [$element->localName, $depth, $attributes, $text];
         }
 

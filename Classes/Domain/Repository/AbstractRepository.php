@@ -72,7 +72,10 @@ abstract class AbstractRepository extends Repository
         }
 
         $value              = $this->getExtensionConfiguration('textDbPid');
-        $this->cachedPageId = max(0, (int) (is_scalar($value) ? $value : 0));
+        $this->cachedPageId = 0;
+        if (is_scalar($value)) {
+            $this->cachedPageId = max(0, (int) $value);
+        }
 
         return $this->cachedPageId;
     }

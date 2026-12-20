@@ -395,7 +395,11 @@ class TranslationService
         $sites     = $this->siteFinder->getAllSites();
         $firstSite = reset($sites);
 
-        return ($firstSite instanceof Site) ? $firstSite->getAllLanguages() : [];
+        if ($firstSite instanceof Site) {
+            return $firstSite->getAllLanguages();
+        }
+
+        return [];
     }
 
     /**

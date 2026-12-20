@@ -13,12 +13,6 @@ parameters:
 			path: ../Classes/Controller/TranslationController.php
 
 		-
-			message: '#^Method Netresearch\\NrTextdb\\Controller\\TranslationController\:\:getExtensionConfiguration\(\) should return array\<string, mixed\> but returns array\<mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: ../Classes/Controller/TranslationController.php
-
-		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
 			count: 1

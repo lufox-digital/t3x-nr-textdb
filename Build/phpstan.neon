@@ -88,3 +88,20 @@ parameters:
         # unit tests with these methods stubbed.
         finalInAbstractClass:
             enabled: false
+
+    # Extbase's AbstractDomainObject::_setProperty() writes mapped fields
+    # from parent scope. Private fields break hydration even in final models.
+    # Limit the exception to the fields exercised by TranslationTest.
+    ignoreErrors:
+        -
+            identifier: ergebnis.privateInFinalClass
+            message: '#^Property Netresearch\\NrTextdb\\Domain\\Model\\(Component|Environment|Type)::\$name is protected,#'
+            paths:
+                - ../Classes/Domain/Model/Component.php
+                - ../Classes/Domain/Model/Environment.php
+                - ../Classes/Domain/Model/Type.php
+        -
+            identifier: ergebnis.privateInFinalClass
+            message: '#^Property Netresearch\\NrTextdb\\Domain\\Model\\Translation::\$(crdate|tstamp|l10nParent|hidden|deleted|sorting|environment|component|type|placeholder|value) is protected,#'
+            path: ../Classes/Domain/Model/Translation.php
+            count: 11

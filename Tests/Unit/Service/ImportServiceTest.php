@@ -392,17 +392,20 @@ final class ImportServiceTest extends UnitTestCase
 
         // The first entry is imported and counted. The other two fail on
         // their own with the same error.
-        $calls = 0;
         $this->componentRepository->method('setCreateIfMissing')->willReturnSelf();
         $this->componentRepository->method('findByName')->willReturn(new Component());
         $this->typeRepository->method('setCreateIfMissing')->willReturnSelf();
         $this->typeRepository->method('findByName')->willReturn(new Type());
         $this->environmentRepository->method('setCreateIfMissing')->willReturnSelf();
         $this->environmentRepository->method('findByName')
-            ->willReturnCallback(static function () use (&$calls): Environment {
-                if (++$calls > 1) {
+            ->willReturnCallback(static function (): Environment {
+                static $first = true;
+
+                if ($first !== true) {
                     throw new RuntimeException('Environment write failed');
                 }
+
+                $first = false;
 
                 return new Environment();
             });

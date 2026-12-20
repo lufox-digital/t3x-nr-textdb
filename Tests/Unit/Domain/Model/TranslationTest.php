@@ -40,6 +40,34 @@ final class TranslationTest extends UnitTestCase
     }
 
     #[Test]
+    public function extbaseCanHydrateMappedFieldsFromParentScope(): void
+    {
+        $fields = [
+            'crdate'      => new DateTime(),
+            'tstamp'      => new DateTime(),
+            'l10nParent'  => 42,
+            'hidden'      => true,
+            'deleted'     => true,
+            'sorting'     => 12,
+            'environment' => new Environment(),
+            'component'   => new Component(),
+            'type'        => new Type(),
+            'placeholder' => 'greeting',
+            'value'       => 'Hello',
+        ];
+
+        foreach ($fields as $field => $value) {
+            self::assertTrue($this->subject->_setProperty($field, $value));
+            self::assertSame($value, $this->subject->_getProperty($field));
+        }
+
+        foreach ([$fields['environment'], $fields['component'], $fields['type']] as $model) {
+            self::assertTrue($model->_setProperty('name', 'example'));
+            self::assertSame('example', $model->getName());
+        }
+    }
+
+    #[Test]
     public function getValueReturnsEmptyStringByDefault(): void
     {
         self::assertSame('', $this->subject->getValue());

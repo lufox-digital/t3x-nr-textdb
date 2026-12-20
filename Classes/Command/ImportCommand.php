@@ -281,7 +281,11 @@ final class ImportCommand extends Command
         $list = OutputFormatter::escape(implode(', ', array_slice($keys, 0, ImportResult::LISTED_KEYS)));
         $more = count($keys) - ImportResult::LISTED_KEYS;
 
-        return $more > 0 ? sprintf('%s and %d more', $list, $more) : $list;
+        if ($more > 0) {
+            return sprintf('%s and %d more', $list, $more);
+        }
+
+        return $list;
     }
 
     private function importFile(

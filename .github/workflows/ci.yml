@@ -38,6 +38,7 @@ jobs:
       run-functional-tests: true
       functional-test-db: sqlite
       compact-jobs: true
+      runner-pin-test-php: "8.4"
       # All three server suites share this preflight and strict aggregate.
       # Explicit complete rows add no PHP/TYPO3 cross product.
       functional-db-matrix: >-

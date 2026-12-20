@@ -1,0 +1,1 @@
+- Keep PHP 8.2 and 8.4 in compact tests for isolated Renovate updates to harden-runner in checks.yml. Other changes and merge queue runs keep their existing matrix.

@@ -257,8 +257,8 @@ final readonly class ImportService
         foreach ($entries as $key => $value) {
             $key = $this->withoutUnusedSuffix((string) $key);
 
-            $componentName = $this->getComponentFromKey($key);
-            if ($componentName === null) {
+            [$componentName, $typeName, $placeholder] = explode('|', $key, 4) + ['', '', ''];
+            if ($componentName === '') {
                 throw new RuntimeException(
                     sprintf(
                         LocalizationUtility::translate('error.missing.component', 'NrTextdb') ?? 'Missing component name in key: %s',
@@ -267,8 +267,7 @@ final readonly class ImportService
                 );
             }
 
-            $typeName = $this->getTypeFromKey($key);
-            if ($typeName === null) {
+            if ($typeName === '') {
                 throw new RuntimeException(
                     sprintf(
                         LocalizationUtility::translate('error.missing.type', 'NrTextdb') ?? 'Missing type name in key: %s',
@@ -277,8 +276,7 @@ final readonly class ImportService
                 );
             }
 
-            $placeholder = $this->getPlaceholderFromKey($key);
-            if ($placeholder === null) {
+            if ($placeholder === '') {
                 throw new RuntimeException(
                     sprintf(
                         LocalizationUtility::translate('error.missing.placeholder', 'NrTextdb') ?? 'Missing placeholder in key: %s',
@@ -395,9 +393,10 @@ final readonly class ImportService
         }
 
         $stored  = $this->tableWriter->findTranslations($pageId, $languageUid, $keys);
-        $parents = ($languageUid !== 0)
-            ? $this->tableWriter->findTranslations($pageId, 0, $keys)
-            : [];
+        $parents = [];
+        if ($languageUid !== 0) {
+            $parents = $this->tableWriter->findTranslations($pageId, 0, $keys);
+        }
 
         $time      = $this->getExecutionTime();
         $inserts   = [];
@@ -664,7 +663,11 @@ final readonly class ImportService
     {
         $time = $GLOBALS['EXEC_TIME'] ?? null;
 
-        return is_int($time) ? $time : time();
+        if (is_int($time)) {
+            return $time;
+        }
+
+        return time();
     }
 
     /**
@@ -717,9 +720,11 @@ final readonly class ImportService
      */
     private function withoutUnusedSuffix(string $key): string
     {
-        return str_ends_with($key, self::UNUSED_SUFFIX)
-            ? substr($key, 0, -strlen(self::UNUSED_SUFFIX))
-            : $key;
+        if (str_ends_with($key, self::UNUSED_SUFFIX)) {
+            return substr($key, 0, -strlen(self::UNUSED_SUFFIX));
+        }
+
+        return $key;
     }
 
     /**
@@ -739,9 +744,16 @@ final readonly class ImportService
     private function getLanguageConfiguration(): ?array
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
-        $language      = is_array($configuration) ? ($configuration['LANG'] ?? null) : null;
+        if (!is_array($configuration)) {
+            return null;
+        }
+        $language = $configuration['LANG'] ?? null;
 
-        return is_array($language) ? $language : null;
+        if (is_array($language)) {
+            return $language;
+        }
+
+        return null;
     }
 
     /**
@@ -752,7 +764,9 @@ final readonly class ImportService
     private function setLanguageConfiguration(?array $language): void
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
-        $configuration = is_array($configuration) ? $configuration : [];
+        if (!is_array($configuration)) {
+            $configuration = [];
+        }
 
         if ($language === null) {
             unset($configuration['LANG']);
@@ -797,35 +811,5 @@ final readonly class ImportService
         }
 
         return 0;
-    }
-
-    /**
-     * Get the component from a key.
-     */
-    private function getComponentFromKey(string $key): ?string
-    {
-        $parts = explode('|', $key);
-
-        return ($parts[0] !== '') ? $parts[0] : null;
-    }
-
-    /**
-     * Get the type from a key.
-     */
-    private function getTypeFromKey(string $key): ?string
-    {
-        $parts = explode('|', $key);
-
-        return array_key_exists(1, $parts) && ($parts[1] !== '') ? $parts[1] : null;
-    }
-
-    /**
-     * Get the placeholder from a key.
-     */
-    private function getPlaceholderFromKey(string $key): ?string
-    {
-        $parts = explode('|', $key);
-
-        return array_key_exists(2, $parts) && ($parts[2] !== '') ? $parts[2] : null;
     }
 }

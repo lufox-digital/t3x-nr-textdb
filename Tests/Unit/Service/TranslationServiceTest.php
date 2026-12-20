@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrTextdb\Tests\Unit\Service;
 
+use ArrayObject;
 use Netresearch\NrTextdb\Domain\Model\Component;
 use Netresearch\NrTextdb\Domain\Model\Environment;
 use Netresearch\NrTextdb\Domain\Model\Translation;
@@ -418,7 +419,8 @@ final class TranslationServiceTest extends UnitTestCase
         );
         $this->stubLookupTables();
 
-        $requestedLanguages    = [];
+        /** @var ArrayObject<int, int> $requestedLanguages */
+        $requestedLanguages    = new ArrayObject();
         $translationRepository = $this->createMock(TranslationRepository::class);
         $translationRepository
             ->expects(self::exactly(3))
@@ -430,7 +432,7 @@ final class TranslationServiceTest extends UnitTestCase
                     Type $type,
                     string $placeholder,
                     int $languageUid,
-                ) use (&$requestedLanguages): ?Translation {
+                ) use ($requestedLanguages): ?Translation {
                     $requestedLanguages[] = $languageUid;
 
                     return null;
@@ -441,7 +443,7 @@ final class TranslationServiceTest extends UnitTestCase
             ->translateFromFallbackLanguages('greeting', 'label', 'website', 'default');
 
         self::assertNull($result);
-        self::assertSame([5, 2, 0], $requestedLanguages);
+        self::assertSame([5, 2, 0], $requestedLanguages->getArrayCopy());
     }
 
     #[Test]
@@ -461,7 +463,8 @@ final class TranslationServiceTest extends UnitTestCase
 
         $byLanguage = [5 => $empty, 2 => $autoCreated, 0 => $usable];
 
-        $requestedLanguages    = [];
+        /** @var ArrayObject<int, int> $requestedLanguages */
+        $requestedLanguages    = new ArrayObject();
         $translationRepository = $this->createMock(TranslationRepository::class);
         $translationRepository
             ->expects(self::exactly(3))
@@ -473,7 +476,7 @@ final class TranslationServiceTest extends UnitTestCase
                     Type $type,
                     string $placeholder,
                     int $languageUid,
-                ) use (&$requestedLanguages, $byLanguage): ?Translation {
+                ) use ($requestedLanguages, $byLanguage): ?Translation {
                     $requestedLanguages[] = $languageUid;
 
                     return $byLanguage[$languageUid] ?? null;
@@ -485,7 +488,7 @@ final class TranslationServiceTest extends UnitTestCase
         // The second call is served from the cache: three lookups in total.
         self::assertSame('Hallo', $subject->translateFromFallbackLanguages('greeting', 'label', 'website', 'default'));
         self::assertSame('Hallo', $subject->translateFromFallbackLanguages('greeting', 'label', 'website', 'default'));
-        self::assertSame([5, 2, 0], $requestedLanguages);
+        self::assertSame([5, 2, 0], $requestedLanguages->getArrayCopy());
     }
 
     private function stubLookupTables(): void

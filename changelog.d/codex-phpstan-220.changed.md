@@ -1,0 +1,1 @@
+- Adapt the import and export code and tests to ergebnis/phpstan-rules 2.20 and verify Extbase can hydrate protected model fields.

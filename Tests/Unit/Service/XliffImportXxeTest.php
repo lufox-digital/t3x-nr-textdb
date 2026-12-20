@@ -121,6 +121,10 @@ final class XliffImportXxeTest extends UnitTestCase
 
         $value = (new XliffLoader())->load($xliff, 'en')->get('component|type|placeholder');
 
-        return $value === 'component|type|placeholder' ? '' : $value;
+        if ($value === 'component|type|placeholder') {
+            return '';
+        }
+
+        return $value;
     }
 }

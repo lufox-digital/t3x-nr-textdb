@@ -355,9 +355,10 @@ final class TranslationController extends ActionController
 
         $children = $this->translationRepository->findByPidAndLanguage($uid);
 
-        $translated = $original instanceof Translation
-            ? array_merge([$original], $children)
-            : $children;
+        $translated = $children;
+        if ($original instanceof Translation) {
+            $translated = array_merge([$original], $children);
+        }
 
         $languages    = $this->translationService->getAllLanguages();
         $untranslated = $languages;
@@ -683,15 +684,16 @@ final class TranslationController extends ActionController
         $component   = $parentTranslation->getComponent();
         $type        = $parentTranslation->getType();
 
-        $existingTranslation = ($environment instanceof Environment) && ($component instanceof Component) && ($type instanceof Type)
-            ? $this->translationRepository->findByEnvironmentComponentTypePlaceholderAndLanguage(
+        $existingTranslation = null;
+        if (($environment instanceof Environment) && ($component instanceof Component) && ($type instanceof Type)) {
+            $existingTranslation = $this->translationRepository->findByEnvironmentComponentTypePlaceholderAndLanguage(
                 $environment,
                 $component,
                 $type,
                 $parentTranslation->getPlaceholder(),
                 $language,
-            )
-            : null;
+            );
+        }
 
         if ($existingTranslation instanceof Translation) {
             $existingTranslation->setValue($value);
@@ -926,7 +928,7 @@ final class TranslationController extends ActionController
             )
             ->withAddedHeader(
                 'Content-Length',
-                (string) ($filesize !== false ? $filesize : ''),
+                (string) $filesize,
             )
             ->withAddedHeader(
                 'Content-Disposition',
@@ -1010,7 +1012,9 @@ final class TranslationController extends ActionController
         }
 
         $languageCode = trim($matches[1], '.');
-        $languageCode = $languageCode === '' ? 'en' : $languageCode;
+        if ($languageCode === '') {
+            $languageCode = 'en';
+        }
 
         // XliffLoader reads the uploaded temporary file as it is; it needs no
         // file name pattern. It is the loader the CLI import uses as well.
@@ -1141,7 +1145,7 @@ final class TranslationController extends ActionController
     /**
      * Get the extension configuration.
      *
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      *
      * @throws ExtensionConfigurationExtensionNotConfiguredException
      * @throws ExtensionConfigurationPathDoesNotExistException
@@ -1150,7 +1154,11 @@ final class TranslationController extends ActionController
     {
         $config = $this->extensionConfiguration->get('nr_textdb');
 
-        return is_array($config) ? $config : [];
+        if (is_array($config)) {
+            return $config;
+        }
+
+        return [];
     }
 
     /**
@@ -1176,9 +1184,10 @@ final class TranslationController extends ActionController
         $storedConfig = $this->getBackendUser()
             ->getModuleData(self::class);
 
-        $data = (is_string($storedConfig) && ($storedConfig !== ''))
-            ? json_decode($storedConfig, true)
-            : null;
+        $data = null;
+        if (is_string($storedConfig) && $storedConfig !== '') {
+            $data = json_decode($storedConfig, true);
+        }
 
         if (!is_array($data)) {
             $data = [];
@@ -1229,7 +1238,11 @@ final class TranslationController extends ActionController
 
         $value = trim($value);
 
-        return $value === '' ? null : $value;
+        if ($value === '') {
+            return null;
+        }
+
+        return $value;
     }
 
     /**
@@ -1278,13 +1291,18 @@ final class TranslationController extends ActionController
         // declare a target-language: TYPO3's XliffLoader (and the XLIFF spec)
         // treat a file with target-language as a translation and read <target>,
         // which would import the default language back as empty values.
+        $marker         = 'source';
+        $targetLanguage = '';
+        if ($enableTargetMarker) {
+            $marker         = 'target';
+            $targetLanguage = sprintf(' target-language="%s"', $language->getLocale()->getLanguageCode());
+        }
+
         [$head, $tail] = explode(
             '%s',
             sprintf(
                 $markup,
-                $enableTargetMarker
-                    ? sprintf(' target-language="%s"', $language->getLocale()->getLanguageCode())
-                    : '',
+                $targetLanguage,
                 '%s',
             ),
             2,
@@ -1293,8 +1311,6 @@ final class TranslationController extends ActionController
         $file                  = $exportDir . '/' . $filename;
         $handle                = null;
         $writtenTranslationIds = [];
-
-        $marker = $enableTargetMarker ? 'target' : 'source';
 
         try {
             foreach ($translations as $translation) {
@@ -1588,7 +1604,11 @@ final class TranslationController extends ActionController
      */
     private function getVisiblePageId(): ?int
     {
-        return $this->getBackendUser()->isAdmin() ? null : $this->pid;
+        if ($this->getBackendUser()->isAdmin()) {
+            return null;
+        }
+
+        return $this->pid;
     }
 
     private function accessDeniedResponse(): ResponseInterface
@@ -1624,9 +1644,10 @@ final class TranslationController extends ActionController
     {
         // The paginator rejects anything below its first page with an exception,
         // and an emptied page field of the pagination partial submits "".
-        $currentPage = $this->request->hasArgument('currentPage')
-            ? max(1, $this->normalizeRecordFilter($this->request->getArgument('currentPage')))
-            : 1;
+        $currentPage = 1;
+        if ($this->request->hasArgument('currentPage')) {
+            $currentPage = max(1, $this->normalizeRecordFilter($this->request->getArgument('currentPage')));
+        }
 
         $itemsPerPage = (int) ($settings['itemsPerPage'] ?? 15);
 

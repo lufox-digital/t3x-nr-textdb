@@ -363,11 +363,19 @@ readonly class TranslationTableWriter
 
     private function toInt(mixed $value): int
     {
-        return is_numeric($value) ? (int) $value : 0;
+        if (is_numeric($value)) {
+            return (int) $value;
+        }
+
+        return 0;
     }
 
     private function toString(mixed $value): string
     {
-        return is_string($value) ? $value : '';
+        if (is_string($value)) {
+            return $value;
+        }
+
+        return '';
     }
 }

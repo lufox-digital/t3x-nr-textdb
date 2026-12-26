@@ -42,9 +42,9 @@ jobs:
       # All three server suites share this preflight and strict aggregate.
       # Explicit complete rows add no PHP/TYPO3 cross product.
       functional-db-matrix: >-
-        [{"php":"8.5","typo3":"^14.3","db":"mariadb","image":"ghcr.io/netresearch/ci-mirror/mariadb:10.11"},
-         {"php":"8.5","typo3":"^14.3","db":"mysql","image":"ghcr.io/netresearch/ci-mirror/mysql:8.0"},
-         {"php":"8.5","typo3":"^14.3","db":"postgres","image":"ghcr.io/netresearch/ci-mirror/postgres:16-alpine"}]
+        [{"php":"8.5","typo3":"^14.3","db":"mariadb","image":"ghcr.io/lufox-digital/ci-mirror/mariadb:10.11"},
+         {"php":"8.5","typo3":"^14.3","db":"mysql","image":"ghcr.io/lufox-digital/ci-mirror/mysql:8.0"},
+         {"php":"8.5","typo3":"^14.3","db":"postgres","image":"ghcr.io/lufox-digital/ci-mirror/postgres:16-alpine"}]
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 

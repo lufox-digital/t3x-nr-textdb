@@ -81,7 +81,7 @@ final class Translation extends AbstractEntity
         return $this->crdate;
     }
 
-    public function setCrdate(DateTime $crdate): Translation
+    public function setCrdate(DateTime $crdate): self
     {
         $this->crdate = $crdate;
 
@@ -93,7 +93,7 @@ final class Translation extends AbstractEntity
         return $this->tstamp;
     }
 
-    public function setTstamp(DateTime $tstamp): Translation
+    public function setTstamp(DateTime $tstamp): self
     {
         $this->tstamp = $tstamp;
 
@@ -108,7 +108,7 @@ final class Translation extends AbstractEntity
     /**
      * @param int<-1, max> $sysLanguageUid
      */
-    public function setSysLanguageUid(int $sysLanguageUid): Translation
+    public function setSysLanguageUid(int $sysLanguageUid): self
     {
         $this->_languageUid = $sysLanguageUid;
 
@@ -120,7 +120,7 @@ final class Translation extends AbstractEntity
         return $this->l10nParent;
     }
 
-    public function setL10nParent(int $l10nParent): Translation
+    public function setL10nParent(int $l10nParent): self
     {
         $this->l10nParent = $l10nParent;
 
@@ -132,7 +132,7 @@ final class Translation extends AbstractEntity
         return $this->hidden;
     }
 
-    public function setHidden(bool $hidden): Translation
+    public function setHidden(bool $hidden): self
     {
         $this->hidden = $hidden;
 
@@ -144,7 +144,7 @@ final class Translation extends AbstractEntity
         return $this->deleted;
     }
 
-    public function setDeleted(bool $deleted): Translation
+    public function setDeleted(bool $deleted): self
     {
         $this->deleted = $deleted;
 
@@ -156,7 +156,7 @@ final class Translation extends AbstractEntity
         return $this->sorting;
     }
 
-    public function setSorting(int $sorting): Translation
+    public function setSorting(int $sorting): self
     {
         $this->sorting = $sorting;
 
@@ -168,7 +168,7 @@ final class Translation extends AbstractEntity
         return $this->environment;
     }
 
-    public function setEnvironment(?Environment $environment): Translation
+    public function setEnvironment(?Environment $environment): self
     {
         $this->environment = $environment;
 
@@ -180,7 +180,7 @@ final class Translation extends AbstractEntity
         return $this->component;
     }
 
-    public function setComponent(?Component $component): Translation
+    public function setComponent(?Component $component): self
     {
         $this->component = $component;
 
@@ -192,7 +192,7 @@ final class Translation extends AbstractEntity
         return $this->type;
     }
 
-    public function setType(?Type $type): Translation
+    public function setType(?Type $type): self
     {
         $this->type = $type;
 
@@ -204,7 +204,7 @@ final class Translation extends AbstractEntity
         return $this->placeholder;
     }
 
-    public function setPlaceholder(string $placeholder): Translation
+    public function setPlaceholder(string $placeholder): self
     {
         $this->placeholder = $placeholder;
 
@@ -223,7 +223,7 @@ final class Translation extends AbstractEntity
         return $this->value;
     }
 
-    public function setValue(string $value): Translation
+    public function setValue(string $value): self
     {
         $this->value = $value;
 
